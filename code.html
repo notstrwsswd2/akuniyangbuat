@@ -1,0 +1,347 @@
+<!DOCTYPE html><html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Scrapbook Birthday Card</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&amp;family=Fredoka:wght@500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --cream-bg: #FAF7F2;
+      --kraft-orange: #E07A38;
+      --kraft-dark: #C86425;
+      --kraft-light: #EA8F53;
+      --wax-red: #D9383A;
+      --wax-dark: #B52628;
+      --ink-charcoal: #222222;
+      --royal-blue: #1D63DC;
+      --royal-deep: #154DB0;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--ink-charcoal);
+      background-color: var(--cream-bg);
+      overflow-x: hidden;
+    }
+
+    .font-hand {
+      font-family: 'Caveat', cursive;
+    }
+
+    .font-display {
+      font-family: 'Fredoka', sans-serif;
+    }
+
+    /* Subtle paper grain texture */
+    .paper-texture {
+      background-image:
+        radial-gradient(rgba(34, 34, 34, 0.035) 1px, transparent 0),
+        radial-gradient(rgba(224, 122, 56, 0.03) 1px, transparent 0);
+      background-size: 24px 24px;
+      background-position: 0 0, 12px 12px;
+    }
+
+    /* State isolation */
+    .app-state {
+      display: none;
+      opacity: 0;
+      transition: opacity 0.35s ease;
+    }
+
+    .app-state.is-active {
+      display: flex;
+      opacity: 1;
+    }
+
+    /* Envelope interactive hover */
+    .envelope-trigger {
+      cursor: pointer;
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), filter 0.32s ease;
+    }
+
+    .envelope-trigger:hover {
+      transform: translateY(-10px) scale(1.015);
+      filter: drop-shadow(0 22px 28px rgba(34, 34, 34, 0.14));
+    }
+
+    .envelope-trigger:active {
+      transform: translateY(-4px) scale(0.995);
+    }
+
+    .envelope-trigger .heart-seal {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), filter 0.28s ease;
+      transform-origin: 180px 136px;
+    }
+
+    .envelope-trigger:hover .heart-seal {
+      transform: scale(1.1);
+      filter: drop-shadow(0 0 10px rgba(217, 56, 58, 0.45));
+    }
+
+    /* Gentle float for decorative doodles */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(3deg); }
+    }
+
+    .animate-float-slow {
+      animation: floatSlow 4s ease-in-out infinite;
+    }
+
+    /* Letter card scrollbar */
+    .letter-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .letter-scroll::-webkit-scrollbar-track {
+      background: rgba(34, 34, 34, 0.05);
+      border-radius: 9999px;
+    }
+    .letter-scroll::-webkit-scrollbar-thumb {
+      background: rgba(29, 99, 220, 0.28);
+      border-radius: 9999px;
+    }
+    .letter-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(29, 99, 220, 0.45);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .envelope-trigger,
+      .app-state,
+      .animate-float-slow {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- =========================================================
+       STATE 1: CLOSED ENVELOPE LANDING SCREEN
+  ========================================================== -->
+  <main id="state-closed" class="app-state min-h-screen w-full flex-col items-center justify-center px-5 py-10 bg-[#FAF7F2] paper-texture relative is-active">
+    <div class="w-full max-w-lg flex flex-col items-center text-center">
+
+      <!-- Greeting above envelope -->
+      <div class="relative inline-flex items-center justify-center mb-6">
+        <h1 class="font-hand text-5xl sm:text-6xl font-bold text-[#222222] tracking-wide select-none">
+          halaw najel!
+        </h1>
+        <!-- Doodle sparkle accent -->
+        <svg class="w-8 h-8 text-[#E07A38] ml-2 -mt-4 animate-float-slow" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <path d="M18 3L20.8 13.2L31 16L20.8 18.8L18 29L15.2 18.8L5 16L15.2 13.2L18 3Z" fill="#FFD166" stroke="#222222" stroke-width="1.8" stroke-linejoin="round"></path>
+          <circle cx="30" cy="7" r="2" fill="#D9383A"></circle>
+        </svg>
+      </div>
+
+      <!-- Centerpiece: Illustrated Kraft Envelope with Heart Seal -->
+      <button id="open-envelope-btn" type="button" aria-label="Click the envelope to open your birthday card" class="envelope-trigger group relative w-full max-w-[360px] bg-transparent border-0 p-0 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#E07A38]/40 rounded-2xl">
+        <svg viewBox="0 0 360 250" class="w-full h-auto drop-shadow-[0_14px_22px_rgba(34,34,34,0.10)]" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <!-- Peeking cream letter card -->
+          <rect x="34" y="18" width="292" height="120" rx="10" fill="#FFFDF9" stroke="#222222" stroke-width="2.5"></rect>
+          <line x1="62" y1="42" x2="170" y2="42" stroke="#E07A38" stroke-width="3" stroke-linecap="round" opacity="0.65"></line>
+          <line x1="62" y1="58" x2="245" y2="58" stroke="#222222" stroke-width="2" stroke-linecap="round" opacity="0.18"></line>
+
+          <!-- Envelope back body -->
+          <rect x="16" y="54" width="328" height="180" rx="16" fill="#E07A38" stroke="#222222" stroke-width="3"></rect>
+
+          <!-- Left & Right inner fold triangles -->
+          <path d="M18 62L166 154L18 226V62Z" fill="#EA8F53" stroke="#222222" stroke-width="2.5" stroke-linejoin="round"></path>
+          <path d="M342 62L194 154L342 226V62Z" fill="#EA8F53" stroke="#222222" stroke-width="2.5" stroke-linejoin="round"></path>
+
+          <!-- Bottom flap -->
+          <path d="M22 232L180 132L338 232H22Z" fill="#D56C2C" stroke="#222222" stroke-width="2.5" stroke-linejoin="round"></path>
+
+          <!-- Top folded flap -->
+          <path d="M20 58L180 156L340 58H20Z" fill="#E98647" stroke="#222222" stroke-width="3" stroke-linejoin="round"></path>
+
+          <!-- Red Heart Wax Seal -->
+          <g class="heart-seal">
+            <circle cx="180" cy="142" r="25" fill="#D9383A" stroke="#222222" stroke-width="2.5"></circle>
+            <circle cx="180" cy="142" r="19" fill="#E34A4C" stroke="#B52628" stroke-width="1.5"></circle>
+            <path d="M180 152.5C180 152.5 168 144.8 168 137.5C168 134 170.8 131.5 174 131.5C176.4 131.5 178.6 132.9 180 135C181.4 132.9 183.6 131.5 186 131.5C189.2 131.5 192 134 192 137.5C192 144.8 180 152.5 180 152.5Z" fill="#FFFDF9"></path>
+          </g>
+        </svg>
+      </button>
+
+      <!-- Caption & interactive hint -->
+      <p class="font-hand text-3xl sm:text-4xl font-semibold text-[#222222] mt-6">
+        got a mail for you &lt;3
+      </p>
+      <p class="mt-2 text-sm font-medium tracking-wide text-[#222222]/65 bg-white/70 border border-[#222222]/10 px-4 py-1.5 rounded-full shadow-xs">
+        Click the envelope to open
+      </p>
+    </div>
+  </main>
+
+  <!-- =========================================================
+       STATE 2: OPENED BIRTHDAY CELEBRATION & LETTER SCREEN
+  ========================================================== -->
+  <section id="state-opened" class="app-state min-h-screen w-full flex-col items-center bg-[#1D63DC] relative overflow-hidden px-4 sm:px-8 py-8 sm:py-12">
+
+    <!-- Top-left Confetti Burst (positioned in corner, never blocking text) -->
+    <svg class="pointer-events-none absolute top-0 left-0 w-36 sm:w-52 h-auto opacity-95" viewBox="0 0 200 180" fill="none" aria-hidden="true">
+      <rect x="22" y="18" width="14" height="8" rx="2" transform="rotate(-25 22 18)" fill="#FFD166"></rect>
+      <rect x="68" y="28" width="12" height="7" rx="2" transform="rotate(35 68 28)" fill="#FF6B6B"></rect>
+      <circle cx="44" cy="58" r="6" fill="#4ECDC4"></circle>
+      <circle cx="105" cy="18" r="4.5" fill="#FFFFFF"></circle>
+      <path d="M18 92C28 84 38 96 48 88" stroke="#FFD166" stroke-width="3.5" stroke-linecap="round"></path>
+      <path d="M84 62L92 74L78 76L84 62Z" fill="#4ECDC4"></path>
+      <rect x="128" y="42" width="10" height="6" rx="2" transform="rotate(-15 128 42)" fill="#FF6B6B"></rect>
+      <circle cx="24" cy="128" r="4" fill="#FFFFFF" opacity="0.85"></circle>
+    </svg>
+
+    <!-- Top-right Confetti Burst (positioned in corner, never blocking text) -->
+    <svg class="pointer-events-none absolute top-0 right-0 w-36 sm:w-52 h-auto opacity-95" viewBox="0 0 200 180" fill="none" aria-hidden="true">
+      <rect x="155" y="20" width="14" height="8" rx="2" transform="rotate(28 155 20)" fill="#FF6B6B"></rect>
+      <rect x="112" y="34" width="12" height="7" rx="2" transform="rotate(-30 112 34)" fill="#FFD166"></rect>
+      <circle cx="148" cy="64" r="6" fill="#FFFFFF"></circle>
+      <circle cx="88" cy="20" r="4.5" fill="#4ECDC4"></circle>
+      <path d="M140 94C152 86 160 98 172 90" stroke="#4ECDC4" stroke-width="3.5" stroke-linecap="round"></path>
+      <path d="M106 66L114 78L100 80L106 66Z" fill="#FFD166"></path>
+      <rect x="64" y="46" width="10" height="6" rx="2" transform="rotate(20 64 46)" fill="#FFFFFF" opacity="0.9"></rect>
+      <circle cx="172" cy="126" r="4" fill="#FFD166"></circle>
+    </svg>
+
+    <!-- Main Content Container -->
+    <div class="relative z-10 w-full max-w-3xl flex flex-col items-center">
+
+      <!-- Top Header Section: Cake (Left) | Portrait Frame with Party Hat (Center) | Gift Box (Right) -->
+      <div class="w-full max-w-xl grid grid-cols-3 items-end gap-3 sm:gap-6 pt-4 sm:pt-2 mb-5">
+
+        <!-- Left Accent: Illustrated Multi-Layer Birthday Cake with Candles -->
+        <div class="flex justify-center">
+          <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuAAuth-urWQHcPQd5PLjREblYEOaj5YPbVDq19IdHsArIV-48SKt72ZJASEUscj0tYWURZL8GRRdPQ6deSaRqH2bKbHJX2QurKYX476Os9A_t_KFEm-dmyRpAQybYaZf_G4EPILHH0rlbioXZlEe1pw31Q7MSBPGdM8QalJL-L2gfT6WrRyNd3TY2frGUB8nZgvT2ohDUy_ikBChdf9hKfpXH1myb0Ii0t_LJixIvQ4u-tM6RNaGyAhCQ" alt="Birthday cake illustration" class="w-24 sm:w-32 h-auto rounded-2xl object-cover shadow-md">
+        </div>
+
+        <!-- Center Accent: Circular Portrait Frame Wearing a Party Hat -->
+        <div class="flex flex-col items-center relative">
+          <!-- Party Hat -->
+          <svg class="w-16 sm:w-20 h-auto -mb-3 z-10 drop-shadow-[0_4px_8px_rgba(0,0,0,0.2)]" viewBox="0 0 80 72" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <circle cx="40" cy="8" r="6" fill="#FFD166" stroke="#222222" stroke-width="2"></circle>
+            <path d="M40 12L14 64H66L40 12Z" fill="#FF6B6B" stroke="#222222" stroke-width="2.5" stroke-linejoin="round"></path>
+            <path d="M26 42L54 42" stroke="#FFD166" stroke-width="4" stroke-linecap="round"></path>
+            <path d="M20 54L60 54" stroke="#4ECDC4" stroke-width="4" stroke-linecap="round"></path>
+          </svg>
+          <!-- Circular Frame -->
+          <div class="w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-[#FAF7F2] border-4 border-white shadow-[0_12px_24px_rgba(0,0,0,0.22)] flex items-center justify-center p-3 text-center">
+            <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuAcj6ppkDTzy6ZE64MzV5TvqM9J9sk45t5etkLeFyZFgxdSE_rfon4CipZZkHqo_Wo4KAAzVJllzDdtkauIThnSXLPaFiu5ESVpI-eDwlPxKE28tyIAmYKLDIzIBri1TvWPxPwHg-LV5sibzTozwjgjyqQW1bKKV39wI8PnmIDLbkwSL8vuFBIArj75ZEU4amIoIckDzXe_zWA3q_TqZ1Avy_D4U_YYxTI7Ha-GpoVFbHUl3c77SLmNbQ" alt="Birthday portrait" class="w-full h-full object-cover rounded-full">
+          </div>
+        </div>
+
+        <!-- Right Accent: Decorated Birthday Gift Box with Ribbon -->
+        <div class="flex justify-center">
+          <img src="https://lh3.googleusercontent.com/aida-public/AB6AXuDo-9TMhi0H-FgT-Q1zwZZs5z9rVvLTw03r_OxIfvjoW7NpeB6-GYfiZCe3_F43h-deGgMjlTnY3zCOrQSw83RKXaUxy9cHB8BsobCD6MBnkb4DNVKid2oVtpOLDBTF3fyngfKe_6JTTHQQKzVlZlHfUwB3Iv-xMtuHWLG6FuKtSdunYp8AOOdzFc0Y1XOk4IwReOBnRSoeGpf-F7NRui_Xu1c5WLVVyhvqvEF_M83wlW5x5Qz1MN3jdA" alt="Birthday decoration" class="w-24 sm:w-32 h-auto object-contain rounded-xl">
+        </div>
+
+      </div>
+
+      <!-- Bold Playful Headline -->
+      <h2 class="font-display text-3xl sm:text-5xl font-bold text-[#FAF7F2] text-center drop-shadow-[0_4px_10px_rgba(0,0,0,0.22)] mb-6 sm:mb-8 tracking-tight">KAKAK ARSI SEM 5!
+      </h2>
+
+      <!-- Main Letter Reading Card -->
+      <article class="w-full max-w-[680px] bg-[#FAF7F2] paper-texture rounded-2xl border-2 border-white/80 shadow-[0_20px_40px_rgba(12,35,85,0.28)] p-6 sm:p-10 text-[#222222]">
+        <div class="flex items-center justify-between border-b border-[#222222]/10 pb-4 mb-5">
+          <span class="font-hand text-2xl sm:text-3xl font-bold text-[#E07A38]">
+            hi jel,</span>
+          <span class="text-xs font-semibold uppercase tracking-wider text-[#1D63DC] bg-[#1D63DC]/10 px-3 py-1 rounded-full">
+            Special Note
+          </span>
+        </div>
+
+        <!-- Scrollable / Expandable Letter Body -->
+        <div id="letter-body" class="letter-scroll text-[16px] sm:text-[18px] leading-[1.65] text-[#222222]/90 space-y-4 pr-2 transition-all duration-300 max-h-[300px] overflow-y-auto">
+          <p class="font-medium text-[#1D63DC] bg-[#1D63DC]/5 border border-[#1D63DC]/15 rounded-xl px-4 py-2.5 text-sm sm:text-base">
+            apa jel?</p>
+          <p style="font-size: 38px; text-align: center;">
+            APANTATTTTTTT</p>
+          <p class="hidden">
+            Thank you for bringing so much warmth, laughter, and kindness into my life. May this new chapter bring you endless adventures, cozy mornings, big dreams coming true, and moments that make your heart feel full.
+          </p>
+          <p>
+            AWOKAWOKAWOKAWOKAWOKAWOKAWOKAWOKAWOKAWOK<div><br></div><div><br></div><div><br></div><div><br></div><div><br></div></p><p>hehehehehee maaf jel HEHEHEHEHEHEE. becanda ✌️. HUMM apaya. jujur aku juga gtw sih mw ngetik apa. aku lagi bingung aja mw ngapain. terus kepengen buat ini. TRUS AKU BINGUNG SIAPA YA YG HARUS KUKORBANIN. yauda kau aja HEHEHEHEHEHEHEHEHE. HUMMMM. KAU YA JEL. KAU. jangan aneh aneh ya. humm gapapasih aneh aneh TAPI MAKSUDNYA mmmm jangan sampe buat kriminal. aku gtw apa yg kau rasain, walaupun kau ngadu SEGIMANAPUN tapi aku tetep gabisa paham apa yg kau rasain karena kau yang ngejalaninnya kan. TAPI walaupun aku gapaham sama apa yang kau rasain, AKU MASI MW KOK DENGER CERITA KAU. JADI KAU JANGAN SAMPE MIKIR GA ADA YG MW DENGERIN KAU YA. KUGEBUK NANTI. humm apaalagi ya. OH jaga kesehatan. IYEDAH IYEDAH ANAK ARSI KAN ANAK HEBAT IYE DAH. tapi tetep aja sih jangan kek zombie begitu hidupnya. APALAGI YA. AAAAA GTW JGN PAKSA AKU AAAAAAAAA. udah ah jel aku bingung. (btw ini aku buat sendiri loh, CK GILA SIAPA COBA YG BISA SEHEBAT AKU?)</p>
+          <p class="font-hand text-2xl sm:text-3xl font-bold text-[#D9383A] pt-2">
+            With all my love, always &lt;3
+          </p>
+        </div>
+
+        <!-- Toggle Full Letter / Collapse -->
+        <div class="mt-5 pt-4 border-t border-[#222222]/10 flex justify-end">
+          <button id="toggle-letter-btn" type="button" class="text-sm font-semibold text-[#1D63DC] hover:text-[#154DB0] underline underline-offset-4 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D63DC] rounded">Show full letter</button>
+        </div>
+      </article>
+
+      <!-- Bottom Navigation / Action Bar -->
+      <div class="mt-7 sm:mt-8">
+        <button id="back-to-envelope-btn" type="button" class="inline-flex items-center gap-2.5 bg-[#FAF7F2] hover:bg-white text-[#222222] font-semibold text-sm sm:text-base px-6 py-3 rounded-full shadow-[0_8px_18px_rgba(0,0,0,0.2)] hover:-translate-y-0.5 active:translate-y-0 transition-all cursor-pointer border-2 border-[#222222]/10 focus:outline-none focus-visible:ring-4 focus-visible:ring-white/60">
+          <svg class="w-4 h-4 text-[#E07A38]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 12H5M12 19l-7-7 7-7"></path>
+          </svg>
+          Open envelope again
+        </button>
+      </div>
+
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      const stateClosed = document.getElementById('state-closed');
+      const stateOpened = document.getElementById('state-opened');
+      const openBtn = document.getElementById('open-envelope-btn');
+      const backBtn = document.getElementById('back-to-envelope-btn');
+      const letterBody = document.getElementById('letter-body');
+      const toggleLetterBtn = document.getElementById('toggle-letter-btn');
+
+      let isExpanded = false;
+
+      function showState(targetState) {
+        if (targetState === 'opened') {
+          stateClosed.classList.remove('is-active');
+          stateOpened.classList.add('is-active');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          stateOpened.classList.remove('is-active');
+          stateClosed.classList.add('is-active');
+          // Reset letter scroll & expand state cleanly
+          isExpanded = false;
+          letterBody.classList.add('max-h-[300px]', 'overflow-y-auto');
+          letterBody.scrollTop = 0;
+          toggleLetterBtn.textContent = 'Show full letter';
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      }
+
+      openBtn.addEventListener('click', function () {
+        showState('opened');
+      });
+
+      backBtn.addEventListener('click', function () {
+        showState('closed');
+      });
+
+      toggleLetterBtn.addEventListener('click', function () {
+        isExpanded = !isExpanded;
+        if (isExpanded) {
+          letterBody.classList.remove('max-h-[300px]', 'overflow-y-auto');
+          toggleLetterBtn.textContent = 'Collapse letter';
+        } else {
+          letterBody.classList.add('max-h-[300px]', 'overflow-y-auto');
+          letterBody.scrollTop = 0;
+          toggleLetterBtn.textContent = 'Show full letter';
+        }
+      });
+    })();
+  </script>
+
+
+
+<span id="PING_CONTENT_PUSH_NOTIFICATION" style="display: none;"></span></body></html>
